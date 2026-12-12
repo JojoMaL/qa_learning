@@ -17,6 +17,7 @@ A personal study project for learning **test automation** with Python. It combin
 qa_learning/
 ├── pages/          # Page objects (UI locators and actions)
 ├── tests/          # Test cases
+├── conftest.py     # Fixtures shared by the test files
 ├── pytest.ini      # pytest configuration and custom markers
 └── login_error.png # Example failure screenshot from a login test
 ```
@@ -59,7 +60,6 @@ Run only a group of tests using markers:
 ```bash
 pytest -m smoke        # critical, fast tests
 pytest -m login        # login-related tests
-pytest -m users        # user-related tests
 pytest -m api          # API tests
 pytest -m playwright   # Playwright UI tests
 ```
@@ -76,7 +76,6 @@ pytest tests/test_file.py        # run a single file
 
 | Marker | Description |
 |--------------|------------------------------|
-| `users` | Tests related to users |
 | `login` | Tests related to login |
 | `playwright` | Tests related to Playwright |
 | `api` | Tests related to API |
