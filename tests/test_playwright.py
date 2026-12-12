@@ -5,17 +5,6 @@ from pages.inventory_page import InventoryPage
 from pages.cart_page import CartPage
 from pages.checkout_page import CheckoutPage
 
-@pytest.fixture
-def logged_page(page):
-    page.goto("https://www.saucedemo.com/")
-
-    login_page = LoginPage(page)
-    login_page.login("standard_user", "secret_sauce")
-
-    return page
-
-
-
 @pytest.mark.parametrize("checkout_data", [
     {
         "first_name": "Jose",
