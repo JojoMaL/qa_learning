@@ -42,9 +42,12 @@ def test_create_user_without_email():
         "https://jsonplaceholder.typicode.com/users",
         json={"name": "Jose"}
     )
+    data = r.json()
 
-    print(r.status_code)
-    print(r.json())
+    assert r.status_code == 201
+    assert data["name"] == "Jose"
+    assert "id" in data
+    assert "email" not in data
 
 @pytest.mark.api
 def test_update_user_email():
@@ -64,33 +67,6 @@ def test_update_user_email():
 
     print(r.status_code)
     print(r.json())
-
-
-@pytest.fixture
-def user_payload():
-    return {
-        "id": 1,
-        "name": "Leanne Graham",
-        "username": "Bret",
-        "email": "jose@example.com",
-        "address": {
-            "street": "Kulas Light",
-            "suite": "Apt. 556",
-            "city": "Gwenborough",
-            "zipcode": "92998-3874",
-            "geo": {
-                "lat": "-37.3159",
-                "lng": "81.1496"
-            }
-        },
-        "phone": "1-770-736-8031 x56442",
-        "website": "hildegard.org",
-        "company": {
-            "name": "Romaguera-Crona",
-            "catchPhrase": "Multi-layered client-server neural-net",
-            "bs": "harness real-time e-markets"
-        }
-    }
 
 
 @pytest.mark.api
