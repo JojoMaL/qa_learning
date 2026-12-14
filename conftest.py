@@ -32,9 +32,8 @@ def user_payload():
 
 @pytest.fixture
 def logged_page(page):
-    page.goto("https://www.saucedemo.com/")
-
     login_page = LoginPage(page)
+    login_page.open()
     login_page.login("standard_user", "secret_sauce")
 
     return page

@@ -14,3 +14,6 @@ venv/
 report.xml
 *.junit.xml
 .pytest_cache/
+
+# Playwright screenshots and traces of failed tests
+test-results/

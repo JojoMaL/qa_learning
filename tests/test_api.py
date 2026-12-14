@@ -1,138 +1,175 @@
-
-import requests
 import pytest
+import requests
+from jsonschema import validate
+
+USERS_API = "https://jsonplaceholder.typicode.com/users"
+AUTH_API = "https://dummyjson.com/auth"
+
+# Never wait forever for a server: fail the test after this many seconds
+TIMEOUT = 10
+
+# The shape every user returned by the API must have
+USER_SCHEMA = {
+    "type": "object",
+    "required": ["id", "name", "username", "email", "address", "phone", "website", "company"],
+    "properties": {
+        "id": {"type": "integer"},
+        "name": {"type": "string"},
+        "username": {"type": "string"},
+        "email": {"type": "string", "pattern": "^[^@]+@[^@]+$"},
+        "address": {
+            "type": "object",
+            "required": ["street", "city", "zipcode", "geo"],
+        },
+        "phone": {"type": "string"},
+        "website": {"type": "string"},
+        "company": {"type": "object", "required": ["name"]},
+    },
+}
+
+
+def assert_json(response):
+    assert response.headers["Content-Type"].startswith("application/json")
 
 
 @pytest.mark.smoke
 @pytest.mark.api
 def test_get_user():
-    r = requests.get("https://jsonplaceholder.typicode.com/users/1")
-    data = r.json()
+    r = requests.get(f"{USERS_API}/1", timeout=TIMEOUT)
 
     assert r.status_code == 200
+    assert_json(r)
+    data = r.json()
+    validate(instance=data, schema=USER_SCHEMA)
     assert data["id"] == 1
     assert data["name"] == "Leanne Graham"
     assert data["email"] == "Sincere@april.biz"
-    assert r.headers["Content-Type"].startswith("application/json")
+
+
+@pytest.mark.api
+def test_list_users_all_match_schema():
+    r = requests.get(USERS_API, timeout=TIMEOUT)
+
+    assert r.status_code == 200
+    users = r.json()
+    assert len(users) == 10
+    for user in users:
+        validate(instance=user, schema=USER_SCHEMA)
+    ids = [user["id"] for user in users]
+    assert len(ids) == len(set(ids)), "user ids must be unique"
+
 
 @pytest.mark.api
 def test_get_user_not_found():
-    r = requests.get("https://jsonplaceholder.typicode.com/users/9999")
+    r = requests.get(f"{USERS_API}/9999", timeout=TIMEOUT)
 
     assert r.status_code == 404
-    assert r.headers["Content-Type"].startswith("application/json")
+    assert_json(r)
+    assert r.json() == {}
+
 
 @pytest.mark.api
 def test_create_user():
     r = requests.post(
-        "https://jsonplaceholder.typicode.com/users",
-        json={"name": "Jose", "email": "jose@example.com"}
+        USERS_API,
+        json={"name": "Jose", "email": "jose@example.com"},
+        timeout=TIMEOUT,
     )
-    data = r.json()
 
     assert r.status_code == 201
+    assert_json(r)
+    data = r.json()
     assert data["name"] == "Jose"
     assert data["email"] == "jose@example.com"
-    assert "id" in data
-    assert r.headers["Content-Type"].startswith("application/json")
+    assert isinstance(data["id"], int)
+
 
 @pytest.mark.api
 def test_create_user_without_email():
-    r = requests.post(
-        "https://jsonplaceholder.typicode.com/users",
-        json={"name": "Jose"}
-    )
-    data = r.json()
+    r = requests.post(USERS_API, json={"name": "Jose"}, timeout=TIMEOUT)
 
+    # JSONPlaceholder is a fake API: it accepts anything, so 201 is expected here.
+    # A real API should reject a user without an email with 400.
     assert r.status_code == 201
+    data = r.json()
     assert data["name"] == "Jose"
     assert "id" in data
     assert "email" not in data
 
+
 @pytest.mark.api
-def test_update_user_email():
-    r = requests.get("https://jsonplaceholder.typicode.com/users/1")
-    original = r.json()
+def test_update_user_email_with_patch():
+    original = requests.get(f"{USERS_API}/1", timeout=TIMEOUT).json()
 
     r = requests.patch(
-        "https://jsonplaceholder.typicode.com/users/1",
-        json={"email": "nuevo@example.com"}
+        f"{USERS_API}/1",
+        json={"email": "nuevo@example.com"},
+        timeout=TIMEOUT,
     )
-    data = r.json()
 
     assert r.status_code == 200
+    data = r.json()
     assert data["email"] == "nuevo@example.com"
+    # PATCH changes only the fields sent, everything else stays the same
     assert data["name"] == original["name"]
     assert data["username"] == original["username"]
-
-    print(r.status_code)
-    print(r.json())
+    assert data["address"] == original["address"]
 
 
 @pytest.mark.api
-def test_update_user_put(user_payload):
-    r = requests.put("https://jsonplaceholder.typicode.com/users/1",
-        json = user_payload)
-
-    data = r.json()
-    assert r.status_code == 200
-    assert data["email"] == "jose@example.com"
-    assert data["name"] == "Leanne Graham"
-    assert data["username"] == "Bret"
-    assert data["address"]["city"] == "Gwenborough"
-    assert data["address"]["geo"]["lat"] == "-37.3159" 
-    assert data["company"]["name"] == "Romaguera-Crona" 
-    print(r.status_code)
-    print(r.json())
-
-@pytest.mark.api
-def test_update_user_put_complete(user_payload):
-    payload = user_payload
-
-    r = requests.put(
-        "https://jsonplaceholder.typicode.com/users/1",
-        json=payload
-    )
-
-    data = r.json()
+def test_replace_user_with_put(user_payload):
+    r = requests.put(f"{USERS_API}/1", json=user_payload, timeout=TIMEOUT)
 
     assert r.status_code == 200
-    assert data == payload
+    data = r.json()
+    validate(instance=data, schema=USER_SCHEMA)
+    # PUT replaces the whole user, so the response must be exactly what was sent
+    assert data == user_payload
+
 
 @pytest.mark.api
 def test_delete_user():
-    r = requests.delete(
-        "https://jsonplaceholder.typicode.com/users/1"
-    )
+    r = requests.delete(f"{USERS_API}/1", timeout=TIMEOUT)
 
     assert r.status_code == 200
     assert r.json() == {}
 
+
 @pytest.mark.api
-def test_auth_without_token():
-    r = requests.get("https://dummyjson.com/auth/me")
+def test_auth_me_without_token_is_rejected():
+    r = requests.get(f"{AUTH_API}/me", timeout=TIMEOUT)
 
     assert r.status_code == 401
 
+
 @pytest.mark.api
-def test_auth_with_token():
+def test_auth_login_with_wrong_password_is_rejected():
     r = requests.post(
-        "https://dummyjson.com/auth/login",
-        json={
-            "username": "emilys",
-            "password": "emilyspass"
-        }
+        f"{AUTH_API}/login",
+        json={"username": "emilys", "password": "wrong"},
+        timeout=TIMEOUT,
     )
 
+    assert r.status_code == 400
+    assert "accessToken" not in r.json()
+
+
+@pytest.mark.smoke
+@pytest.mark.api
+def test_auth_me_with_token_returns_logged_user():
+    r = requests.post(
+        f"{AUTH_API}/login",
+        json={"username": "emilys", "password": "emilyspass"},
+        timeout=TIMEOUT,
+    )
     assert r.status_code == 200
-    data = r.json()
-    token = data["accessToken"]
-   
+    token = r.json()["accessToken"]
+
     r = requests.get(
-        "https://dummyjson.com/auth/me",
-        headers={
-            "Authorization": f"Bearer {token}"
-        }
+        f"{AUTH_API}/me",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=TIMEOUT,
     )
 
     assert r.status_code == 200
+    assert r.json()["username"] == "emilys"

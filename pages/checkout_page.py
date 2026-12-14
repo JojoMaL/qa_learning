@@ -6,16 +6,17 @@ class CheckoutPage:
     def __init__(self, page: Page):
         self.page = page
 
-        self.first_name = page.get_by_label("First Name")
-        self.last_name = page.get_by_label("Last Name")
-        self.zip_code = page.get_by_label("Zip/Postal Code")
+        self.title = page.locator("[data-test='title']")
+        self.first_name = page.get_by_placeholder("First Name")
+        self.last_name = page.get_by_placeholder("Last Name")
+        self.zip_code = page.get_by_placeholder("Zip/Postal Code")
 
-    def fill_checkout_data(
-        self,
-        first_name: str,
-        last_name: str,
-        zip_code: str,
-    ):
+        self.item_total = page.locator("[data-test='subtotal-label']")
+        self.tax = page.locator("[data-test='tax-label']")
+        self.total = page.locator("[data-test='total-label']")
+        self.complete_header = page.locator("[data-test='complete-header']")
+
+    def fill_checkout_data(self, first_name: str, last_name: str, zip_code: str):
         self.first_name.fill(first_name)
         self.last_name.fill(last_name)
         self.zip_code.fill(zip_code)
